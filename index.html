@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Made By Zolix - Code Manager</title>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .badge-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .empty-row {
+            text-align: center;
+            color: #888;
+            padding: 30px;
+        }
+
+        .action-btn {
+            background: #6c757d;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            margin: 0;
+            box-shadow: none;
+        }
+
+        .action-btn.deactivate {
+            background: #dc3545;
+        }
+
+        .action-btn.activate {
+            background: #28a745;
+        }
+
+        .action-btn:hover {
+            opacity: 0.85;
+        }
+
+        @media (max-width: 768px) {
+
+            th,
+            td {
+                font-size: 0.85rem;
+                padding: 8px;
+            }
+
+            .action-btn {
+                padding: 4px 10px;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="header">
+            <h1>⚡ Code Management System</h1>
+            <p>Made By Zolix - Advanced Tool</p>
+        </div>
+
+        <!-- Create Code Section -->
+        <div class="card">
+            <h2>📝 Create New Code</h2>
+            <div class="form-group">
+                <label>🔑 Code</label>
+                <input type="text" id="codeInput" placeholder="Example: 1234">
+            </div>
+            <div class="form-group">
+                <label>📊 Max Uses</label>
+                <input type="number" id="maxUsesInput" value="5">
+            </div>
+            <div class="form-group">
+                <label>📞 Allowed Numbers</label>
+                <input type="text" id="allowedNumbersInput" placeholder="Comma separated, e.g., 5000,10000">
+            </div>
+            <button onclick="createCode()">✨ Create Code</button>
+        </div>
+
+        <!-- Codes List Section -->
+        <div class="card">
+            <h2>📋 Existing Codes</h2>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Usage Count</th>
+                            <th>Allowed Numbers</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="codesList">
+                        <tr class="empty-row">
+                            <td colspan="5">Loading codes...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration (kept exactly as provided)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAaAvlQO0Enlfvjh1ulkb6CLZBYtWJvu6s",
+            authDomain: "mfy6-23559.firebaseapp.com",
+            projectId: "mfy6-23559"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Reference to Firestore collection
+        const codesCollection = db.collection('codes');
+
+        // Function to create a new code document
+        async function createCode() {
+            const codeInput = document.getElementById('codeInput');
+            const maxUsesInput = document.getElementById('maxUsesInput');
+            const allowedNumbersInput = document.getElementById('allowedNumbersInput');
+
+            let code = codeInput.value.trim();
+            const maxUses = parseInt(maxUsesInput.value);
+            let allowedNumbersRaw = allowedNumbersInput.value.trim();
+
+            // Validation
+            if (!code) {
+                alert("Please enter a code.");
+                return;
+            }
+
+            if (isNaN(maxUses) || maxUses <= 0) {
+                alert("Max uses must be a positive number.");
+                return;
+            }
+
+            // Process allowed numbers: remove spaces, split by commas, filter empty strings
+            let allowedNumbersArray = [];
+            if (allowedNumbersRaw) {
+                allowedNumbersArray = allowedNumbersRaw.split(',').map(item => item.trim()).filter(item => item !== "");
+            }
+
+            try {
+                // Check if code already exists
+                const docSnap = await codesCollection.doc(code).get();
+                if (docSnap.exists) {
+                    alert(`Code "${code}" already exists! Please use a different code.`);
+                    return;
+                }
+
+                // Create document with default values (active by default)
+                await codesCollection.doc(code).set({
+                    code: code,
+                    maxUses: maxUses,
+                    currentUses: 0,
+                    allowedNumbers: allowedNumbersArray,
+                    isActive: true,          // Status: active by default
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Clear inputs except maxUses default
+                codeInput.value = '';
+                allowedNumbersInput.value = '';
+                maxUsesInput.value = '5';
+
+                // Refresh the list
+                await loadCodes();
+                alert(`✅ Code "${code}" created successfully!`);
+            } catch (error) {
+                console.error("Error creating code: ", error);
+                alert("Failed to create code. Check console for details.");
+            }
+        }
+
+        // Function to toggle code activation/deactivation (deactivate or activate)
+        async function toggleCodeStatus(codeId, currentStatus) {
+            try {
+                const newStatus = !currentStatus;
+                const statusText = newStatus ? "activated" : "deactivated";
+                
+                // Update Firestore document
+                await codesCollection.doc(codeId).update({
+                    isActive: newStatus
+                });
+                
+                // Reload the table to reflect changes
+                await loadCodes();
+                alert(`✅ Code "${codeId}" has been ${statusText} successfully.`);
+            } catch (error) {
+                console.error("Error toggling code status: ", error);
+                alert("Failed to update code status. Please try again.");
+            }
+        }
+
+        // Function to load and display all codes (NO percentage, NO progress bar)
+        // Includes an Actions column with Deactivate/Activate button based on current status
+        async function loadCodes() {
+            const tbody = document.getElementById('codesList');
+
+            try {
+                const snapshot = await codesCollection.orderBy('createdAt', 'desc').get();
+
+                if (snapshot.empty) {
+                    tbody.innerHTML = `<tr class="empty-row"><td colspan="5">📭 No codes found. Create your first code!</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = '';
+
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const codeId = doc.id;
+                    
+                    // Extract fields with safe defaults
+                    const codeValue = data.code || codeId;
+                    const currentUses = data.currentUses !== undefined ? data.currentUses : 0;
+                    const maxUses = data.maxUses !== undefined ? data.maxUses : 0;
+                    let allowedNumbersDisplay = '—';
+
+                    // Handle allowed numbers display
+                    if (data.allowedNumbers && Array.isArray(data.allowedNumbers) && data.allowedNumbers.length > 0) {
+                        allowedNumbersDisplay = data.allowedNumbers.join(', ');
+                    } else if (data.allowedNumbers && typeof data.allowedNumbers === 'string') {
+                        allowedNumbersDisplay = data.allowedNumbers;
+                    } else {
+                        allowedNumbersDisplay = 'All numbers allowed';
+                    }
+
+                    // Determine status (active/inactive)
+                    const isActive = data.isActive === true;
+                    const statusBadge = isActive
+                        ? '<span class="badge badge-active">● Active</span>'
+                        : '<span class="badge badge-inactive">○ Inactive</span>';
+                    
+                    // Action button: if active -> show "Deactivate", if inactive -> show "Activate"
+                    const actionButton = isActive
+                        ? `<button class="action-btn deactivate" onclick="toggleCodeStatus('${codeId}', true)">🔴 Deactivate</button>`
+                        : `<button class="action-btn activate" onclick="toggleCodeStatus('${codeId}', false)">🟢 Activate</button>`;
+
+                    // Usage display: currentUses / maxUses
+                    const usageDisplay = `${currentUses} / ${maxUses}`;
+
+                    // Create table row
+                    const row = document.createElement('tr');
+
+                    // Code cell
+                    const codeCell = document.createElement('td');
+                    codeCell.textContent = codeValue;
+                    row.appendChild(codeCell);
+
+                    // Usage count cell
+                    const usageCell = document.createElement('td');
+                    usageCell.textContent = usageDisplay;
+                    row.appendChild(usageCell);
+
+                    // Allowed numbers cell
+                    const allowedCell = document.createElement('td');
+                    allowedCell.textContent = allowedNumbersDisplay;
+                    row.appendChild(allowedCell);
+
+                    // Status cell with badge
+                    const statusCell = document.createElement('td');
+                    statusCell.innerHTML = statusBadge;
+                    row.appendChild(statusCell);
+
+                    // Actions cell with toggle button
+                    const actionsCell = document.createElement('td');
+                    actionsCell.innerHTML = actionButton;
+                    row.appendChild(actionsCell);
+
+                    tbody.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error("Error loading codes: ", error);
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="5">⚠️ Error loading data. Check Firebase configuration.</td></tr>`;
+            }
+        }
+
+        // Optional helper function to increment usage (not directly used in UI but can be extended)
+        // Keeping it for potential future enhancements, but not required for the deactivation feature.
+        window.incrementUsage = async function(codeId) {
+            try {
+                const codeRef = codesCollection.doc(codeId);
+                const doc = await codeRef.get();
+                if (!doc.exists) return;
+                const data = doc.data();
+                
+                // Check if code is active before allowing increment
+                if (data.isActive !== true) {
+                    alert("This code is inactive and cannot be used.");
+                    return false;
+                }
+                
+                const current = data.currentUses || 0;
+                const max = data.maxUses || 0;
+                if (current < max) {
+                    await codeRef.update({ currentUses: current + 1 });
+                    await loadCodes();
+                    return true;
+                } else {
+                    alert("Max uses reached! Cannot increment.");
+                    return false;
+                }
+            } catch (err) {
+                console.error(err);
+                return false;
+            }
+        };
+
+        // Expose toggle function globally so inline onclick works
+        window.toggleCodeStatus = toggleCodeStatus;
+
+        // Load codes when page loads
+        loadCodes();
+
+        // Optional: Real-time listener removed to keep consistent with manual refresh approach,
+        // but loadCodes is called after any status change or creation.
+    </script>
+</body>
+
+</html>
